@@ -1,0 +1,14 @@
+import {Router} from 'express'
+import bcrypt from 'bcryptjs'
+import User from '../models/User.js'
+import Otp from '../models/Otp.js'
+import {sendOtp} from '../services/mailer.js'
+import {auth,signUser} from '../middleware/auth.js'
+const r=Router(); const emailOk=e=>/^\S+@\S+\.\S+$/.test(e)
+async function issue(email,purpose){const code=String(Math.floor(100000+Math.random()*900000)); await Otp.deleteMany({email,purpose}); await Otp.create({email,code,purpose,expiresAt:new Date(Date.now()+10*60*1000)}); await sendOtp(email,code); return code}
+r.post('/request-otp',async(req,res)=>{try{const email=String(req.body.email||'').trim().toLowerCase(); if(!emailOk(email)) return res.status(400).json({message:'Valid email required'}); const code=await issue(email,req.body.purpose||'login'); res.json({message:'OTP sent to email',devOtp:process.env.NODE_ENV==='production'?undefined:code})}catch(e){res.status(500).json({message:e.message})}})
+r.post('/verify-otp',async(req,res)=>{try{const email=String(req.body.email||'').trim().toLowerCase(),code=String(req.body.code||''); const otp=await Otp.findOne({email,purpose:req.body.purpose||'login'}); if(!otp||otp.expiresAt<new Date()||otp.code!==code)return res.status(400).json({message:'Invalid or expired OTP'}); let u=await User.findOne({email}); if(!u)u=await User.create({email,verified:true,name:req.body.name||''}); else {u.verified=true; if(req.body.name)u.name=req.body.name; await u.save()} await Otp.deleteMany({email}); res.json({token:signUser(u),user:{id:u._id,name:u.name,email:u.email,role:u.role}})}catch(e){res.status(500).json({message:e.message})}})
+r.post('/register',async(req,res)=>{try{const {name,email,password,phone}=req.body; if(!emailOk(email)||!password||password.length<6)return res.status(400).json({message:'Name, valid email and 6+ character password required'}); let u=await User.findOne({email:email.toLowerCase()}); if(u)return res.status(409).json({message:'Account already exists'}); u=await User.create({name,email:email.toLowerCase(),phone,passwordHash:await bcrypt.hash(password,12)}); await issue(u.email,'register'); res.json({message:'OTP sent. Verify your email to activate the account.'})}catch(e){res.status(500).json({message:e.message})}})
+r.post('/login',async(req,res)=>{try{const u=await User.findOne({email:String(req.body.email||'').toLowerCase()}); if(!u||!u.passwordHash||!(await bcrypt.compare(req.body.password||'',u.passwordHash)))return res.status(401).json({message:'Invalid email or password'}); if(!u.verified)return res.status(403).json({message:'Please verify your email with OTP first'}); res.json({token:signUser(u),user:{id:u._id,name:u.name,email:u.email,role:u.role}})}catch(e){res.status(500).json({message:e.message})}})
+r.get('/me',auth,(req,res)=>res.json({user:{id:req.user._id,name:req.user.name,email:req.user.email,phone:req.user.phone,role:req.user.role,addresses:req.user.addresses}}))
+export default r

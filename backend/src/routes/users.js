@@ -1,0 +1,2 @@
+import {Router} from 'express'; import {auth} from '../middleware/auth.js'; import User from '../models/User.js'
+const r=Router(); r.put('/profile',auth,async(req,res)=>{const u=await User.findByIdAndUpdate(req.user._id,{name:req.body.name,phone:req.body.phone},{new:true});res.json({user:u})}); r.post('/addresses',auth,async(req,res)=>{const u=await User.findByIdAndUpdate(req.user._id,{$push:{addresses:req.body}},{new:true});res.json({addresses:u.addresses})}); export default r

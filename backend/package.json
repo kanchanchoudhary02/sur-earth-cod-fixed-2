@@ -1,0 +1,5 @@
+{
+  "name":"sur-earth-premium-backend","version":"1.0.0","type":"module",
+  "scripts":{"start":"node src/server.js","dev":"node --watch src/server.js","seed":"node scripts/seed.js"},
+  "dependencies":{"bcryptjs":"^3.0.2","cors":"^2.8.5","dotenv":"^16.6.1","express":"^5.1.0","jsonwebtoken":"^9.0.2","mongoose":"^8.18.0","nodemailer":"^7.0.6","uuid":"^11.1.0"}
+}

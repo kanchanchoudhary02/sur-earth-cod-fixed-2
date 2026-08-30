@@ -1,0 +1,2 @@
+import 'dotenv/config'; import mongoose from 'mongoose'; import Product from '../src/models/Product.js'; import {products} from '../../src/data/products.js'
+await mongoose.connect(process.env.MONGODB_URI||'mongodb://127.0.0.1:27017/sur-earth'); await Product.deleteMany({}); await Product.insertMany(products.map((p,i)=>({sku:p.id,title:p.title,slug:p.id,price:Number(p.price),oldPrice:Number(p.oldPrice),category:p.category,image:p.image,images:[p.image],stock:25,active:true,featured:i<8,tags:[p.category]}))); console.log('Seeded products'); await mongoose.disconnect()
